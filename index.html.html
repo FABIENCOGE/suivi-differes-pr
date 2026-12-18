@@ -1,0 +1,2112 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Suivi des Commandes Différées PR</title>
+<style>
+  :root {
+    --bg: #f1f5f9;
+    --surface: #ffffff;
+    --border: #e2e8f0;
+    --text: #0f172a;
+    --muted: #64748b;
+    --primary: #1e3a8a;
+    --primary-light: #2563eb;
+    --accent: #f59e0b;
+    --danger: #dc2626;
+    --danger-bg: #fef2f2;
+    --warn: #d97706;
+    --warn-bg: #fffbeb;
+    --ok: #16a34a;
+    --ok-bg: #f0fdf4;
+    --info: #0284c7;
+    --info-bg: #f0f9ff;
+    --radius: 8px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 13px;
+    line-height: 1.4;
+  }
+  header {
+    background: linear-gradient(135deg, #0f172a 0%, #1e3a8a 100%);
+    color: #fff;
+    padding: 12px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+  }
+  .brand { display: flex; align-items: center; gap: 12px; }
+  .brand h1 { margin: 0; font-size: 17px; font-weight: 700; letter-spacing: -0.2px; }
+  .brand .sub { font-size: 11px; color: #cbd5e1; }
+  .header-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid transparent;
+    border-radius: 6px;
+    padding: 6px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: all 0.15s;
+    text-decoration: none;
+  }
+  .btn-primary { background: var(--primary-light); color: #fff; }
+  .btn-primary:hover { background: #1d4ed8; }
+  .btn-accent { background: var(--accent); color: #0f172a; }
+  .btn-accent:hover { background: #d97706; color: #fff; }
+  .btn-success { background: var(--ok); color: #fff; }
+  .btn-success:hover { background: #15803d; }
+  .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+  .btn-outline:hover { background: #f8fafc; border-color: #cbd5e1; }
+  .btn-ghost { background: rgba(255,255,255,0.12); color: #fff; border-color: rgba(255,255,255,0.2); }
+  .btn-ghost:hover { background: rgba(255,255,255,0.22); }
+  .btn-sm { padding: 4px 8px; font-size: 11px; }
+
+  .container { max-width: 1680px; margin: 0 auto; padding: 14px 18px; }
+
+  /* Tabs */
+  .tabs {
+    display: flex;
+    gap: 4px;
+    border-bottom: 2px solid var(--border);
+    margin-bottom: 14px;
+    flex-wrap: wrap;
+  }
+  .tab-btn {
+    background: transparent;
+    border: none;
+    padding: 9px 16px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -2px;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .tab-btn:hover { color: var(--text); }
+  .tab-btn.active { color: var(--primary-light); border-bottom-color: var(--primary-light); background: #fff; border-radius: 6px 6px 0 0; }
+  .tab-count {
+    background: #e2e8f0;
+    color: #334155;
+    font-size: 11px;
+    padding: 1px 6px;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  .tab-btn.active .tab-count { background: #dbeafe; color: #1d4ed8; }
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* KPI Strip */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 13px;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    cursor: pointer;
+    transition: transform 0.1s, border-color 0.15s;
+  }
+  .kpi-card:hover { border-color: var(--primary-light); transform: translateY(-1px); }
+  .kpi-label { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.3px; }
+  .kpi-val { font-size: 20px; font-weight: 800; margin-top: 2px; color: var(--text); }
+  .kpi-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .kpi-card.danger .kpi-val { color: var(--danger); }
+  .kpi-card.warn .kpi-val { color: var(--warn); }
+  .kpi-card.ok .kpi-val { color: var(--ok); }
+  .kpi-card.info .kpi-val { color: var(--info); }
+
+  /* Filters Bar */
+  .filter-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: flex-end;
+  }
+  .field { display: flex; flex-direction: column; gap: 3px; }
+  .field label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .field input, .field select, .field textarea {
+    border: 1px solid #cbd5e1;
+    border-radius: 5px;
+    padding: 5px 8px;
+    font-size: 12px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .field input:focus, .field select:focus, .field textarea:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 2px rgba(37,99,235,0.12);
+  }
+
+  /* Table */
+  .table-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: auto;
+    max-height: 65vh;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  thead th {
+    position: sticky;
+    top: 0;
+    background: #f8fafc;
+    color: #334155;
+    font-weight: 700;
+    text-align: left;
+    padding: 8px 9px;
+    border-bottom: 2px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    z-index: 2;
+  }
+  thead th:hover { background: #eef2ff; }
+  tbody td {
+    padding: 6px 9px;
+    border-bottom: 1px solid #f1f5f9;
+    vertical-align: middle;
+  }
+  tbody tr:hover { background: #f8fafc; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-weight: 600; }
+
+  /* Badges */
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 12px;
+    font-size: 10.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .b-pvi { background: #fee2e2; color: #b91c1c; border: 1px solid #fecaca; }
+  .b-urgent { background: #ffedd5; color: #c2410c; border: 1px solid #fed7aa; }
+  .b-stock { background: #e2e8f0; color: #334155; border: 1px solid #cbd5e1; }
+  .b-ok { background: var(--ok-bg); color: #15803d; border: 1px solid #bbf7d0; }
+  .b-warn { background: var(--warn-bg); color: #b45309; border: 1px solid #fde68a; }
+  .b-danger { background: var(--danger-bg); color: #b91c1c; border: 1px solid #fecaca; }
+  .b-muted { background: #f1f5f9; color: #64748b; }
+
+  .status-select {
+    font-size: 11px;
+    padding: 3px 5px;
+    border-radius: 5px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    font-weight: 600;
+  }
+  .note-input {
+    width: 140px;
+    font-size: 11px;
+    padding: 3px 6px;
+    border: 1px solid #e2e8f0;
+    border-radius: 4px;
+  }
+  .note-input:focus { border-color: var(--primary-light); outline: none; width: 200px; }
+
+  .table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 8px 12px;
+    background: #f8fafc;
+    border: 1px solid var(--border);
+    border-top: none;
+    border-radius: 0 0 var(--radius) var(--radius);
+    font-size: 12px;
+    color: var(--muted);
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  /* Dropzone */
+  .drop-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.72);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 22px;
+    font-weight: 700;
+    border: 4px dashed #60a5fa;
+  }
+  .drop-overlay.show { display: flex; }
+
+  /* Modal */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.6);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.open { display: flex; }
+  .modal {
+    background: #fff;
+    border-radius: 10px;
+    width: 100%;
+    max-width: 1120px;
+    max-height: 92vh;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 20px 50px rgba(0,0,0,0.3);
+    overflow: hidden;
+  }
+  .modal-header {
+    background: #0f172a;
+    color: #fff;
+    padding: 12px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-header h2 { margin: 0; font-size: 15px; }
+  .modal-close { background: none; border: none; color: #cbd5e1; font-size: 22px; cursor: pointer; line-height: 1; }
+  .modal-close:hover { color: #fff; }
+  .modal-body {
+    padding: 14px 18px;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 360px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 900px) {
+    .modal-body { grid-template-columns: 1fr; }
+  }
+  .modal-footer {
+    padding: 12px 18px;
+    background: #f8fafc;
+    border-top: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .preview-box {
+    border: 1px solid #cbd5e1;
+    border-radius: 6px;
+    padding: 14px;
+    background: #fff;
+    overflow: auto;
+    max-height: 58vh;
+  }
+  .chk-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .chk-list label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text);
+    text-transform: none;
+    cursor: pointer;
+  }
+  .line-picker {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    max-height: 185px;
+    overflow-y: auto;
+    margin-top: 6px;
+    background: #f8fafc;
+  }
+  .line-picker-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 8px;
+    border-bottom: 1px solid #e2e8f0;
+    font-size: 11px;
+  }
+  .line-picker-row:last-child { border-bottom: none; }
+
+  .toast {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    background: #0f172a;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    opacity: 0;
+    transform: translateY(10px);
+    transition: all 0.25s;
+    z-index: 2000;
+    pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+
+  /* Print A4 Landscape */
+  @media print {
+    @page { size: A4 landscape; margin: 8mm; }
+    header, .tabs, .filter-bar, .table-footer, .no-print { display: none !important; }
+    body { background: #fff; font-size: 9px; }
+    .container { padding: 0; max-width: 100%; }
+    .table-wrap { max-height: none; overflow: visible; border: none; box-shadow: none; }
+    table { font-size: 9px; }
+    thead th, tbody td { padding: 3px 5px; }
+  }
+
+  .attach-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: #ecfdf5;
+    border: 1px solid #a7f3d0;
+    color: #065f46;
+    padding: 6px 10px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  .empty-banner {
+    background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+    border: 2px dashed #3b82f6;
+    border-radius: 10px;
+    padding: 22px 18px;
+    text-align: center;
+    margin-bottom: 14px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .empty-banner:hover { background: #dbeafe; border-color: #1d4ed8; }
+  .empty-banner h2 { margin: 0 0 6px 0; font-size: 16px; color: #1e3a8a; }
+  .empty-banner p { margin: 0 0 12px 0; font-size: 12.5px; color: #334155; }
+</style>
+</head>
+<body>
+
+<div id="dropOverlay" class="drop-overlay">📥 Déposez votre fichier Excel (.xlsx) ou CSV ici</div>
+
+<header>
+  <div class="brand">
+    <div>
+      <h1>📦 Pilotage des Commandes Différées PR</h1>
+      <div class="sub" id="fileMeta">Aucun fichier chargé — Importez ou glissez-déposez votre fichier Commandes_Différées_*.xlsx</div>
+    </div>
+  </div>
+  <div class="header-actions">
+    <input type="file" id="fileInput" accept=".xlsx,.csv,.txt" style="display:none">
+    <button class="btn btn-accent" onclick="document.getElementById('fileInput').click()">📂 Importer un nouveau fichier (.xlsx)</button>
+    <button class="btn btn-ghost" onclick="exportFilteredCSV()">⬇️ Export CSV</button>
+    <button class="btn btn-ghost" onclick="window.print()">🖨️ Imprimer A4</button>
+  </div>
+</header>
+
+<div class="container">
+  <!-- Empty-state import banner (hidden once a file is loaded) -->
+  <div id="emptyBanner" class="empty-banner no-print" onclick="document.getElementById('fileInput').click()">
+    <h2>📂 Chargez votre export Excel de commandes différées (.xlsx)</h2>
+    <p>Glissez-déposez votre fichier <strong>Commandes_Différées_*.xlsx</strong> n'importe où sur cette page, ou cliquez ici pour le sélectionner.<br>
+    Votre annuaire d'emails clients et vos notes de suivi sont conservés automatiquement.</p>
+    <span class="btn btn-primary">Choisir un fichier .xlsx</span>
+  </div>
+
+  <!-- KPI Strip -->
+  <div class="kpi-grid" id="kpiGrid"></div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" data-tab="delais" onclick="switchTab('delais')">📋 Suivi des Différés <span class="tab-count" id="cntDelais">0</span></button>
+    <button class="tab-btn" data-tab="clients" onclick="switchTab('clients')">✉️ Envoi par Client <span class="tab-count" id="cntClients">0</span></button>
+    <button class="tab-btn" data-tab="annuaire" onclick="switchTab('annuaire')">📇 Annuaire Emails Clients <span class="tab-count" id="cntAnnuaire">0</span></button>
+    <button class="tab-btn" data-tab="annulees" onclick="switchTab('annulees')">🚫 Lignes Annulées <span class="tab-count" id="cntAnnulees">0</span></button>
+  </div>
+
+  <!-- TAB 1: SUIVI DES DIFFÉRÉS -->
+  <div id="tab-delais" class="tab-panel active">
+    <div class="filter-bar">
+      <div class="field" style="flex:1; min-width:190px;">
+        <label>Recherche (Réf, Désignation, Cde, Client, Comm.)</label>
+        <input type="text" id="fSearch" placeholder="Ex: 402066352R, 31026, DISQUE..." oninput="applyFilters()">
+      </div>
+      <div class="field" style="min-width:165px;">
+        <label>Client (Repère Cli)</label>
+        <select id="fClient" onchange="applyFilters()"></select>
+      </div>
+      <div class="field">
+        <label>Type Dif</label>
+        <select id="fType" onchange="applyFilters()">
+          <option value="">Tous</option>
+          <option value="PVI">PVI</option>
+          <option value="URGENT">URGENT</option>
+          <option value="STOCK">STOCK</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Délai annoncé</label>
+        <select id="fDelai" onchange="applyFilters()">
+          <option value="">Tous</option>
+          <option value="avec">Avec délai</option>
+          <option value="sans">Sans délai</option>
+          <option value="depasse">Délai dépassé</option>
+          <option value="7j">Sous 7 jours</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Confirmation RCL</label>
+        <select id="fConf" onchange="applyFilters()">
+          <option value="">Toutes</option>
+          <option value="couvre">Couvre la commande</option>
+          <option value="penurie">Gestion Pénurie</option>
+          <option value="epuisee">Référence épuisée</option>
+          <option value="flux">Flux Direct</option>
+          <option value="vide">Non renseigné</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Ancienneté</label>
+        <select id="fAge" onchange="applyFilters()">
+          <option value="0">Toutes</option>
+          <option value="7">&gt; 7 jours</option>
+          <option value="15">&gt; 15 jours</option>
+          <option value="30">&gt; 30 jours</option>
+          <option value="60">&gt; 60 jours</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Statut interne</label>
+        <select id="fStatut" onchange="applyFilters()">
+          <option value="">Tous</option>
+          <option value="À traiter">À traiter</option>
+          <option value="Client informé">Client informé</option>
+          <option value="Relancé">Relancé</option>
+          <option value="En attente">En attente</option>
+          <option value="Résolu">Résolu</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn btn-outline" onclick="resetFilters()">↺ Réinitialiser</button>
+      </div>
+      <div class="field" id="quickMailBtnWrap" style="display:none;">
+        <label>&nbsp;</label>
+        <button class="btn btn-primary" onclick="openMailModal(document.getElementById('fClient').value)">✉️ Mail à ce client</button>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th onclick="sortBy('dateCde')">Date Cde ↕</th>
+            <th onclick="sortBy('age')" class="num">Âge ↕</th>
+            <th onclick="sortBy('cli')">Repère Cli ↕</th>
+            <th onclick="sortBy('type')">Type ↕</th>
+            <th onclick="sortBy('ref')">Référence ↕</th>
+            <th onclick="sortBy('des')">Désignation ↕</th>
+            <th onclick="sortBy('qte')" class="num">Qté ↕</th>
+            <th onclick="sortBy('mt')" class="num">Montant € ↕</th>
+            <th onclick="sortBy('cde')">Cde / Lig ↕</th>
+            <th onclick="sortBy('delai')">Délai annoncé ↕</th>
+            <th onclick="sortBy('conf')">Confirmation RCL / Commentaire ↕</th>
+            <th class="no-print">Statut suivi</th>
+            <th class="no-print">Note interne</th>
+            <th class="no-print">Action</th>
+          </tr>
+        </thead>
+        <tbody id="delaisBody"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <div id="delaisSummary"></div>
+      <div style="display:flex; align-items:center; gap:8px;">
+        <button class="btn btn-outline btn-sm" id="btnPrevPage" onclick="changePage(-1)">◀ Préc.</button>
+        <span id="pageInfo"></span>
+        <button class="btn btn-outline btn-sm" id="btnNextPage" onclick="changePage(1)">Suiv. ▶</button>
+        <select id="pageSizeSelect" onchange="pageSize=Number(this.value); currentPage=1; renderDelaisTable();" style="padding:3px 6px; border-radius:4px; border:1px solid #cbd5e1; font-size:11px;">
+          <option value="100">100 / page</option>
+          <option value="250">250 / page</option>
+          <option value="99999">Tout afficher</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: VUE PAR CLIENT & ENVOI MAIL -->
+  <div id="tab-clients" class="tab-panel">
+    <div class="filter-bar">
+      <div class="field" style="flex:1; min-width:220px;">
+        <label>Rechercher un client (Repère, Nom, Email)</label>
+        <input type="text" id="cSearch" placeholder="Ex: 31001, 31026, Garage..." oninput="renderClientsTab()">
+      </div>
+      <div class="field">
+        <label>Filtrer clients</label>
+        <select id="cFilter" onchange="renderClientsTab()">
+          <option value="all">Tous les clients</option>
+          <option value="no_stock">Exclure CASIER / STK / Sans repère</option>
+          <option value="pvi">Avec au moins 1 PVI</option>
+          <option value="with_email">Email renseigné</option>
+          <option value="no_email">Sans email renseigné</option>
+          <option value="not_sent">Pas encore contactés</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Trier par</label>
+        <select id="cSort" onchange="renderClientsTab()">
+          <option value="count_desc">Nb de lignes (décroissant)</option>
+          <option value="mt_desc">Montant € (décroissant)</option>
+          <option value="pvi_desc">Nb PVI (décroissant)</option>
+          <option value="cli_asc">Code client (A → Z)</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Repère Cli</th>
+            <th>Nom / Raison sociale</th>
+            <th>Email client</th>
+            <th class="num">Total Lignes</th>
+            <th class="num">PVI</th>
+            <th class="num">Urgent</th>
+            <th class="num">Stock</th>
+            <th class="num">Avec Délai</th>
+            <th class="num">Sans Délai</th>
+            <th class="num">Montant €</th>
+            <th>Dernier mail</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="clientsBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 3: ANNUAIRE CLIENTS -->
+  <div id="tab-annuaire" class="tab-panel">
+    <div class="filter-bar">
+      <div class="field" style="flex:1; min-width:220px;">
+        <label>Rechercher dans l'annuaire</label>
+        <input type="text" id="aSearch" placeholder="Code client, nom, email..." oninput="renderAnnuaireTab()">
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <input type="file" id="annuaireCsvInput" accept=".csv,.txt" style="display:none" onchange="importAnnuaireCSV(event)">
+        <button class="btn btn-outline" onclick="document.getElementById('annuaireCsvInput').click()">📥 Importer CSV (Code;Nom;Email;CC)</button>
+      </div>
+      <div class="field">
+        <label>&nbsp;</label>
+        <button class="btn btn-outline" onclick="exportAnnuaireCSV()">⬇️ Exporter l'annuaire CSV</button>
+      </div>
+    </div>
+    <div style="background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; padding:8px 12px; border-radius:6px; margin-bottom:10px; font-size:12px;">
+      💡 Les noms et adresses e-mail saisis ici sont <strong>sauvegardés automatiquement</strong> dans votre navigateur et conservés même lorsque vous importez un nouveau fichier Excel de différés.
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:130px;">Repère Cli</th>
+            <th>Nom / Garage / Client</th>
+            <th>Adresse Email (Destinataire)</th>
+            <th>CC (ex: Commercial)</th>
+            <th class="num" style="width:90px;">Lignes actives</th>
+          </tr>
+        </thead>
+        <tbody id="annuaireBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- TAB 4: LIGNES ANNULÉES -->
+  <div id="tab-annulees" class="tab-panel">
+    <div class="filter-bar">
+      <div class="field" style="flex:1; min-width:200px;">
+        <label>Recherche (Réf, Client, N° Cde, Info)</label>
+        <input type="text" id="annSearch" placeholder="Ex: 31026, 402066352R..." oninput="renderAnnuleesTab()">
+      </div>
+      <div class="field">
+        <label>Code État (IDETALIC)</label>
+        <select id="annCode" onchange="renderAnnuleesTab()">
+          <option value="">Tous</option>
+          <option value="920">920 (Passé en PVI / Relance)</option>
+          <option value="910">910 (Annulé)</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Période</label>
+        <select id="annPeriod" onchange="renderAnnuleesTab()">
+          <option value="7">7 derniers jours</option>
+          <option value="30" selected>30 derniers jours</option>
+          <option value="9999">Tout l'historique</option>
+        </select>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Date État</th>
+            <th>Repère Cli</th>
+            <th>Référence</th>
+            <th>N° Cde</th>
+            <th>Ligne</th>
+            <th class="num">Qté</th>
+            <th>Code État</th>
+            <th>Info / Motif (BARLIC)</th>
+          </tr>
+        </thead>
+        <tbody id="annuleesBody"></tbody>
+      </table>
+    </div>
+    <div class="table-footer">
+      <div id="annSummary"></div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL ENVOI MAIL CLIENT -->
+<div id="mailModal" class="modal-backdrop">
+  <div class="modal">
+    <div class="modal-header">
+      <h2 id="mailModalTitle">✉️ Préparer le tableau client</h2>
+      <button class="modal-close" onclick="closeMailModal()">&times;</button>
+    </div>
+    <div class="modal-body">
+      <!-- Left controls -->
+      <div style="display:flex; flex-direction:column; gap:10px;">
+        <div class="field">
+          <label>Nom du client (enregistré dans l'annuaire)</label>
+          <input type="text" id="mCliName" placeholder="Ex: Garage Dupont" oninput="saveModalClientInfo(); updateMailPreview();">
+        </div>
+        <div class="field">
+          <label>Email Destinataire (À)</label>
+          <input type="email" id="mTo" placeholder="client@garage.fr" oninput="saveModalClientInfo()">
+        </div>
+        <div class="field">
+          <label>Copie (CC) — optionnel</label>
+          <input type="text" id="mCc" placeholder="commercial@groupe.fr" oninput="saveModalClientInfo()">
+        </div>
+        <div class="field">
+          <label>Objet du mail</label>
+          <input type="text" id="mSubject" oninput="updateMailPreview()">
+        </div>
+        <div class="field">
+          <label>Message d'introduction</label>
+          <textarea id="mIntro" rows="3" oninput="saveEmailTemplate(); updateMailPreview();"></textarea>
+        </div>
+        <div class="field">
+          <label>Signature</label>
+          <textarea id="mSign" rows="2" oninput="saveEmailTemplate(); updateMailPreview();"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Colonnes à inclure dans le tableau</label>
+          <div class="chk-list">
+            <label><input type="checkbox" class="col-chk" value="dateCde" checked onchange="updateMailPreview()"> Date Cde</label>
+            <label><input type="checkbox" class="col-chk" value="cde" checked onchange="updateMailPreview()"> N° Cde</label>
+            <label><input type="checkbox" class="col-chk" value="ref" checked onchange="updateMailPreview()"> Référence</label>
+            <label><input type="checkbox" class="col-chk" value="des" checked onchange="updateMailPreview()"> Désignation</label>
+            <label><input type="checkbox" class="col-chk" value="type" checked onchange="updateMailPreview()"> Type</label>
+            <label><input type="checkbox" class="col-chk" value="qte" checked onchange="updateMailPreview()"> Qté</label>
+            <label><input type="checkbox" class="col-chk" value="delai" checked onchange="updateMailPreview()"> Délai annoncé</label>
+            <label><input type="checkbox" class="col-chk" value="info" checked onchange="updateMailPreview()"> Info / Statut</label>
+            <label><input type="checkbox" class="col-chk" value="mt" onchange="updateMailPreview()"> Montant €</label>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Lignes incluses (<span id="mSelectedCount">0</span>)
+            <span style="float:right; font-weight:500; text-transform:none;">
+              <a href="#" onclick="selectMailLines('all');return false;">Toutes</a> •
+              <a href="#" onclick="selectMailLines('urgent');return false;">PVI+Urgent</a> •
+              <a href="#" onclick="selectMailLines('delai');return false;">Avec délai</a>
+            </span>
+          </label>
+          <div id="mLinePicker" class="line-picker"></div>
+        </div>
+
+        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; cursor:pointer;">
+          <input type="checkbox" id="mIncludeBodyTable" onchange="updateMailPreview()"> Inclure aussi le tableau dans le corps du mail (en plus de l'Excel)
+        </label>
+        <label style="display:flex; align-items:center; gap:6px; font-size:11.5px; cursor:pointer;">
+          <input type="checkbox" id="mAutoMark" checked> Marquer ces lignes comme « Client informé » après envoi
+        </label>
+      </div>
+
+      <!-- Right preview -->
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px;">
+          <strong style="font-size:12px; color:#334155;">Aperçu du mail & pièce jointe Excel (.xlsx)</strong>
+          <span style="font-size:11px; color:var(--muted);">Double-cliquez le fichier .eml : Outlook l'ouvre avec l'Excel déjà joint</span>
+        </div>
+        <div id="attachChip" class="attach-chip"></div>
+        <div id="mailPreview" class="preview-box"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeMailModal()">Fermer</button>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="openMailtoWithExcel()">✉️ Mailto + télécharger Excel</button>
+        <button class="btn btn-outline" onclick="copyRichEmail()">📋 Copier le texte</button>
+        <button class="btn btn-primary" onclick="downloadClientExcel()">📊 Télécharger Excel (.xlsx)</button>
+        <button class="btn btn-success" onclick="downloadEmlFile()">📥 Brouillon Outlook (.eml + Excel joint)</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+// ================= INITIAL EMBEDDED DATA =================
+const INITIAL_DELAIS = [];
+const INITIAL_ANNULEES = [];
+
+// ================= STATE =================
+let delaisData = INITIAL_DELAIS.map(enrichRow);
+let annuleesData = INITIAL_ANNULEES;
+let filteredDelais = [];
+let sortCol = 'dateCde';
+let sortDir = -1;
+let currentPage = 1;
+let pageSize = 100;
+
+// Persistent localStorage stores
+const LS_NOTES = 'pr_differes_tracking_v1';
+const LS_CLIENTS = 'pr_differes_clients_v1';
+const LS_SENT = 'pr_differes_sent_v1';
+const LS_TPL = 'pr_differes_tpl_v1';
+
+let trackingStore = JSON.parse(localStorage.getItem(LS_NOTES) || '{}');
+let clientsStore = JSON.parse(localStorage.getItem(LS_CLIENTS) || '{}');
+let sentStore = JSON.parse(localStorage.getItem(LS_SENT) || '{}');
+let tplStore = JSON.parse(localStorage.getItem(LS_TPL) || '{}');
+
+let activeModalClient = null;
+let modalClientRows = [];
+
+function enrichRow(r) {
+  const today = new Date();
+  today.setHours(0,0,0,0);
+  let age = 0;
+  if (r.dateCde) {
+    const d = new Date(r.dateCde + 'T00:00:00');
+    if (!isNaN(d)) age = Math.max(0, Math.round((today - d) / 86400000));
+  }
+  return Object.assign({}, r, { age });
+}
+
+function fmtDateFR(iso) {
+  if (!iso || iso.length < 10) return '';
+  const [y, m, d] = iso.slice(0,10).split('-');
+  return `${d}/${m}/${y}`;
+}
+
+function fmtEuro(v) {
+  return new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 }).format(v || 0) + ' €';
+}
+
+function escHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 3200);
+}
+
+// ================= TABS =================
+function switchTab(name) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
+  document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'clients') renderClientsTab();
+  if (name === 'annuaire') renderAnnuaireTab();
+  if (name === 'annulees') renderAnnuleesTab();
+}
+
+// ================= KPIs =================
+function renderKPIs(rows) {
+  const todayIso = new Date().toISOString().slice(0,10);
+  const totalLignes = rows.length;
+  const totalQte = rows.reduce((s,r) => s + (r.qte||0), 0);
+  const totalMt = rows.reduce((s,r) => s + (r.mt||0), 0);
+  const nbPvi = rows.filter(r => r.type === 'PVI').length;
+  const nbUrg = rows.filter(r => r.type === 'URGENT').length;
+  const nbStock = rows.filter(r => r.type === 'STOCK').length;
+  const avecDelai = rows.filter(r => r.delai).length;
+  const sansDelai = totalLignes - avecDelai;
+  const depasse = rows.filter(r => r.delai && r.delai < todayIso).length;
+  const epuise = rows.filter(r => (r.conf||'').toLowerCase().includes('épuisée') || (r.conf||'').toLowerCase().includes('flux_direct')).length;
+
+  document.getElementById('kpiGrid').innerHTML = `
+    <div class="kpi-card" onclick="resetFilters()">
+      <div class="kpi-label">Lignes différées</div>
+      <div class="kpi-val">${totalLignes.toLocaleString('fr-FR')}</div>
+      <div class="kpi-sub">${totalQte.toLocaleString('fr-FR')} pièces • ${fmtEuro(totalMt)}</div>
+    </div>
+    <div class="kpi-card danger" onclick="quickFilter('type','PVI')">
+      <div class="kpi-label">Commandes PVI</div>
+      <div class="kpi-val">${nbPvi}</div>
+      <div class="kpi-sub">Véhicules immobilisés</div>
+    </div>
+    <div class="kpi-card warn" onclick="quickFilter('type','URGENT')">
+      <div class="kpi-label">Urgentes</div>
+      <div class="kpi-val">${nbUrg.toLocaleString('fr-FR')}</div>
+      <div class="kpi-sub">Stock : ${nbStock} lignes</div>
+    </div>
+    <div class="kpi-card ok" onclick="quickFilter('delai','avec')">
+      <div class="kpi-label">Avec délai annoncé</div>
+      <div class="kpi-val">${avecDelai}</div>
+      <div class="kpi-sub">${totalLignes ? Math.round(avecDelai*100/totalLignes) : 0}% renseignés</div>
+    </div>
+    <div class="kpi-card info" onclick="quickFilter('delai','sans')">
+      <div class="kpi-label">Sans délai</div>
+      <div class="kpi-val">${sansDelai}</div>
+      <div class="kpi-sub">${depasse > 0 ? '⚠️ ' + depasse + ' délai(s) dépassé(s)' : 'Aucun délai dépassé'}</div>
+    </div>
+    <div class="kpi-card danger" onclick="quickFilter('conf','epuisee')">
+      <div class="kpi-label">Alertes critiques</div>
+      <div class="kpi-val">${epuise}</div>
+      <div class="kpi-sub">Épuisées ou Flux Direct</div>
+    </div>
+  `;
+}
+
+function quickFilter(kind, val) {
+  switchTab('delais');
+  resetFilters(false);
+  if (kind === 'type') document.getElementById('fType').value = val;
+  if (kind === 'delai') document.getElementById('fDelai').value = val;
+  if (kind === 'conf') document.getElementById('fConf').value = val;
+  applyFilters();
+}
+
+// ================= CLIENT DROPDOWN =================
+function populateClientDropdown() {
+  const counts = {};
+  delaisData.forEach(r => { counts[r.cli] = (counts[r.cli] || 0) + 1; });
+  const sorted = Object.entries(counts).sort((a,b) => b[1] - a[1]);
+  const sel = document.getElementById('fClient');
+  const prev = sel.value;
+  sel.innerHTML = `<option value="">Tous les clients (${sorted.length})</option>` +
+    sorted.map(([cli, c]) => {
+      const name = clientsStore[cli]?.name ? ` — ${clientsStore[cli].name}` : '';
+      return `<option value="${escHtml(cli)}">${escHtml(cli)}${escHtml(name)} (${c})</option>`;
+    }).join('');
+  sel.value = prev;
+  document.getElementById('cntClients').textContent = sorted.length;
+  document.getElementById('cntAnnuaire').textContent = sorted.length;
+  document.getElementById('cntAnnulees').textContent = annuleesData.length.toLocaleString('fr-FR');
+}
+
+// ================= FILTERS & TABLE =================
+function resetFilters(run = true) {
+  document.getElementById('fSearch').value = '';
+  document.getElementById('fClient').value = '';
+  document.getElementById('fType').value = '';
+  document.getElementById('fDelai').value = '';
+  document.getElementById('fConf').value = '';
+  document.getElementById('fAge').value = '0';
+  document.getElementById('fStatut').value = '';
+  if (run) applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById('fSearch').value.trim().toLowerCase();
+  const cli = document.getElementById('fClient').value;
+  const typ = document.getElementById('fType').value;
+  const del = document.getElementById('fDelai').value;
+  const conf = document.getElementById('fConf').value;
+  const minAge = Number(document.getElementById('fAge').value || 0);
+  const stat = document.getElementById('fStatut').value;
+
+  const today = new Date();
+  const todayIso = today.toISOString().slice(0,10);
+  const in7 = new Date(today.getTime() + 7*86400000).toISOString().slice(0,10);
+
+  document.getElementById('quickMailBtnWrap').style.display = cli ? 'flex' : 'none';
+
+  filteredDelais = delaisData.filter(r => {
+    if (cli && r.cli !== cli) return false;
+    if (typ && r.type !== typ) return false;
+    if (minAge && r.age < minAge) return false;
+    if (del === 'avec' && !r.delai) return false;
+    if (del === 'sans' && r.delai) return false;
+    if (del === 'depasse' && (!r.delai || r.delai >= todayIso)) return false;
+    if (del === '7j' && (!r.delai || r.delai < todayIso || r.delai > in7)) return false;
+    if (conf) {
+      const c = (r.conf || '').toLowerCase();
+      if (conf === 'couvre' && !c.includes('couvre')) return false;
+      if (conf === 'penurie' && !c.includes('pénurie')) return false;
+      if (conf === 'epuisee' && !c.includes('épuisée')) return false;
+      if (conf === 'flux' && !c.includes('flux_direct')) return false;
+      if (conf === 'vide' && c) return false;
+    }
+    if (stat) {
+      const st = trackingStore[r.id]?.status || 'À traiter';
+      if (st !== stat) return false;
+    }
+    if (q) {
+      const hay = `${r.ref} ${r.des} ${r.cli} ${r.cde} ${r.comm} ${r.conf} ${clientsStore[r.cli]?.name||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  sortFiltered();
+  currentPage = 1;
+  document.getElementById('cntDelais').textContent = filteredDelais.length.toLocaleString('fr-FR');
+  renderKPIs(filteredDelais);
+  renderDelaisTable();
+}
+
+function sortBy(col) {
+  if (sortCol === col) sortDir *= -1;
+  else { sortCol = col; sortDir = 1; }
+  sortFiltered();
+  renderDelaisTable();
+}
+
+function sortFiltered() {
+  filteredDelais.sort((a,b) => {
+    let va = a[sortCol], vb = b[sortCol];
+    if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * sortDir;
+    return String(va || '').localeCompare(String(vb || ''), 'fr', { numeric: true }) * sortDir;
+  });
+}
+
+function renderDelaisTable() {
+  const tbody = document.getElementById('delaisBody');
+  const total = filteredDelais.length;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (currentPage > totalPages) currentPage = totalPages;
+  const start = (currentPage - 1) * pageSize;
+  const slice = filteredDelais.slice(start, start + pageSize);
+  const todayIso = new Date().toISOString().slice(0,10);
+
+  tbody.innerHTML = slice.map(r => {
+    const trk = trackingStore[r.id] || { status: 'À traiter', note: '' };
+    const typeCls = r.type === 'PVI' ? 'b-pvi' : (r.type === 'URGENT' ? 'b-urgent' : 'b-stock');
+    let delaiHtml = '<span class="badge b-muted">Sans délai</span>';
+    if (r.delai) {
+      const cls = r.delai < todayIso ? 'b-danger' : 'b-ok';
+      delaiHtml = `<span class="badge ${cls}">${fmtDateFR(r.delai)}</span>`;
+    }
+    const ageCls = r.age >= 30 ? 'color:#dc2626;font-weight:700;' : (r.age >= 15 ? 'color:#d97706;font-weight:600;' : '');
+    const cliName = clientsStore[r.cli]?.name;
+    let infoParts = [];
+    if (r.conf) {
+      const isAlert = r.conf.toLowerCase().includes('épuisée') || r.conf.toLowerCase().includes('flux_direct');
+      infoParts.push(`<span style="${isAlert ? 'color:#dc2626;font-weight:700;' : 'color:#334155;'}">${escHtml(r.conf)}</span>`);
+    }
+    if (r.comm && r.comm !== ',' && r.comm !== ';') {
+      infoParts.push(`<div style="font-size:11px;color:#0369a1;margin-top:2px;">💬 ${escHtml(r.comm)}</div>`);
+    }
+    return `<tr>
+      <td style="white-space:nowrap;">${fmtDateFR(r.dateCde)}</td>
+      <td class="num" style="${ageCls}">${r.age} j</td>
+      <td style="white-space:nowrap;">
+        <strong>${escHtml(r.cli)}</strong>
+        ${cliName ? `<div style="font-size:10.5px;color:#64748b;">${escHtml(cliName)}</div>` : ''}
+      </td>
+      <td><span class="badge ${typeCls}">${escHtml(r.type)}</span></td>
+      <td class="mono">${escHtml(r.ref)}</td>
+      <td>${escHtml(r.des)}</td>
+      <td class="num"><strong>${r.qte}</strong></td>
+      <td class="num">${fmtEuro(r.mt)}</td>
+      <td style="white-space:nowrap;color:#64748b;">${escHtml(r.cde)} / ${escHtml(r.lig)}</td>
+      <td>${delaiHtml}</td>
+      <td style="max-width:290px;">${infoParts.join('') || '<span style="color:#94a3b8;">—</span>'}</td>
+      <td class="no-print">
+        <select class="status-select" onchange="updateTracking('${escHtml(r.id)}','status',this.value)">
+          ${['À traiter','Client informé','Relancé','En attente','Résolu'].map(s => `<option ${trk.status===s?'selected':''}>${s}</option>`).join('')}
+        </select>
+      </td>
+      <td class="no-print">
+        <input class="note-input" type="text" value="${escHtml(trk.note)}" placeholder="Note..." onchange="updateTracking('${escHtml(r.id)}','note',this.value)">
+      </td>
+      <td class="no-print">
+        <button class="btn btn-outline btn-sm" title="Préparer un mail avec le tableau de ce client" onclick="openMailModal('${escHtml(r.cli).replace(/'/g,"\\'")}')">✉️</button>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="14" style="text-align:center;padding:24px;color:#64748b;">${delaisData.length ? 'Aucune ligne ne correspond aux filtres sélectionnés.' : 'Aucun fichier importé pour le moment. Cliquez sur le bandeau bleu ci-dessus ou glissez-déposez votre fichier Excel (.xlsx).'}</td></tr>`;
+
+  const totMt = filteredDelais.reduce((s,r)=>s+(r.mt||0),0);
+  document.getElementById('delaisSummary').textContent = `Affichage ${total ? start+1 : 0}–${Math.min(start+pageSize, total)} sur ${total.toLocaleString('fr-FR')} lignes • Montant filtré : ${fmtEuro(totMt)}`;
+  document.getElementById('pageInfo').textContent = `Page ${currentPage} / ${totalPages}`;
+  document.getElementById('btnPrevPage').disabled = currentPage <= 1;
+  document.getElementById('btnNextPage').disabled = currentPage >= totalPages;
+}
+
+function changePage(delta) {
+  currentPage += delta;
+  renderDelaisTable();
+}
+
+function updateTracking(id, field, val) {
+  if (!trackingStore[id]) trackingStore[id] = { status: 'À traiter', note: '' };
+  trackingStore[id][field] = val;
+  localStorage.setItem(LS_NOTES, JSON.stringify(trackingStore));
+}
+
+// ================= TAB 2: CLIENTS & ENVOI MAIL =================
+function getClientGroups() {
+  const map = {};
+  delaisData.forEach(r => {
+    if (!map[r.cli]) map[r.cli] = { cli: r.cli, rows: [], pvi: 0, urg: 0, stk: 0, avecDelai: 0, sansDelai: 0, mt: 0 };
+    const g = map[r.cli];
+    g.rows.push(r);
+    if (r.type === 'PVI') g.pvi++;
+    else if (r.type === 'URGENT') g.urg++;
+    else g.stk++;
+    if (r.delai) g.avecDelai++; else g.sansDelai++;
+    g.mt += (r.mt || 0);
+  });
+  return Object.values(map);
+}
+
+function renderClientsTab() {
+  const q = (document.getElementById('cSearch').value || '').trim().toLowerCase();
+  const flt = document.getElementById('cFilter').value;
+  const srt = document.getElementById('cSort').value;
+
+  let groups = getClientGroups().filter(g => {
+    const info = clientsStore[g.cli] || {};
+    if (flt === 'no_stock' && (g.cli.includes('CASIER') || g.cli.startsWith('STK') || g.cli === '(Sans repère)')) return false;
+    if (flt === 'pvi' && g.pvi === 0) return false;
+    if (flt === 'with_email' && !info.email) return false;
+    if (flt === 'no_email' && info.email) return false;
+    if (flt === 'not_sent' && sentStore[g.cli]) return false;
+    if (q) {
+      const hay = `${g.cli} ${info.name||''} ${info.email||''}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  groups.sort((a,b) => {
+    if (srt === 'count_desc') return b.rows.length - a.rows.length;
+    if (srt === 'mt_desc') return b.mt - a.mt;
+    if (srt === 'pvi_desc') return (b.pvi - a.pvi) || (b.rows.length - a.rows.length);
+    return a.cli.localeCompare(b.cli, 'fr', { numeric: true });
+  });
+
+  document.getElementById('clientsBody').innerHTML = groups.map(g => {
+    const info = clientsStore[g.cli] || {};
+    const sent = sentStore[g.cli];
+    const safeCli = escHtml(g.cli).replace(/'/g,"\\'");
+    return `<tr>
+      <td><strong>${escHtml(g.cli)}</strong></td>
+      <td>${info.name ? escHtml(info.name) : '<span style="color:#94a3b8;font-style:italic;">Non renseigné</span>'}</td>
+      <td>${info.email ? `<span class="mono" style="font-size:11.5px;">${escHtml(info.email)}</span>` : '<span style="color:#dc2626;font-size:11px;">À renseigner</span>'}</td>
+      <td class="num"><strong>${g.rows.length}</strong></td>
+      <td class="num">${g.pvi ? `<span class="badge b-pvi">${g.pvi}</span>` : '0'}</td>
+      <td class="num">${g.urg ? `<span class="badge b-urgent">${g.urg}</span>` : '0'}</td>
+      <td class="num">${g.stk}</td>
+      <td class="num"><span style="color:#15803d;font-weight:600;">${g.avecDelai}</span></td>
+      <td class="num"><span style="color:#64748b;">${g.sansDelai}</span></td>
+      <td class="num">${fmtEuro(g.mt)}</td>
+      <td style="font-size:11px;color:${sent ? '#15803d' : '#94a3b8'};">${sent ? '✅ ' + escHtml(sent) : 'Jamais'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn btn-primary btn-sm" onclick="openMailModal('${safeCli}')">✉️ Mail + Excel</button>
+        <button class="btn btn-outline btn-sm" title="Télécharger directement le fichier Excel de ce client" onclick="quickDownloadClientExcel('${safeCli}')">📊 .xlsx</button>
+        <button class="btn btn-outline btn-sm" onclick="viewClientLines('${safeCli}')">👁️ Voir</button>
+      </td>
+    </tr>`;
+  }).join('') || `<tr><td colspan="12" style="text-align:center;padding:24px;color:#64748b;">Aucun client trouvé.</td></tr>`;
+}
+
+function viewClientLines(cli) {
+  switchTab('delais');
+  resetFilters(false);
+  document.getElementById('fClient').value = cli;
+  applyFilters();
+}
+
+// ================= TAB 3: ANNUAIRE =================
+function renderAnnuaireTab() {
+  const q = (document.getElementById('aSearch').value || '').trim().toLowerCase();
+  const counts = {};
+  delaisData.forEach(r => { counts[r.cli] = (counts[r.cli] || 0) + 1; });
+  const allKeys = Array.from(new Set([...Object.keys(counts), ...Object.keys(clientsStore)])).sort((a,b) => (counts[b]||0) - (counts[a]||0));
+
+  const rows = allKeys.filter(k => {
+    if (!q) return true;
+    const info = clientsStore[k] || {};
+    return `${k} ${info.name||''} ${info.email||''} ${info.cc||''}`.toLowerCase().includes(q);
+  });
+
+  document.getElementById('annuaireBody').innerHTML = rows.map(cli => {
+    const info = clientsStore[cli] || { name:'', email:'', cc:'' };
+    const safeCli = escHtml(cli).replace(/'/g,"\\'");
+    return `<tr>
+      <td><strong>${escHtml(cli)}</strong></td>
+      <td><input type="text" style="width:100%;padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;" value="${escHtml(info.name)}" placeholder="Nom du garage / client" onchange="saveClientField('${safeCli}','name',this.value)"></td>
+      <td><input type="email" style="width:100%;padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;" value="${escHtml(info.email)}" placeholder="contact@garage.fr" onchange="saveClientField('${safeCli}','email',this.value)"></td>
+      <td><input type="text" style="width:100%;padding:4px 6px;border:1px solid #cbd5e1;border-radius:4px;font-size:12px;" value="${escHtml(info.cc)}" placeholder="commercial@..." onchange="saveClientField('${safeCli}','cc',this.value)"></td>
+      <td class="num"><strong>${counts[cli] || 0}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+function saveClientField(cli, field, val) {
+  if (!clientsStore[cli]) clientsStore[cli] = { name:'', email:'', cc:'' };
+  clientsStore[cli][field] = val.trim();
+  localStorage.setItem(LS_CLIENTS, JSON.stringify(clientsStore));
+  populateClientDropdown();
+}
+
+function exportAnnuaireCSV() {
+  const counts = {};
+  delaisData.forEach(r => { counts[r.cli] = (counts[r.cli] || 0) + 1; });
+  const keys = Array.from(new Set([...Object.keys(counts), ...Object.keys(clientsStore)])).sort();
+  let csv = '\uFEFFRepère Cli;Nom;Email;CC\n';
+  keys.forEach(k => {
+    const i = clientsStore[k] || {};
+    csv += `"${k.replace(/"/g,'""')}";"${(i.name||'').replace(/"/g,'""')}";"${(i.email||'').replace(/"/g,'""')}";"${(i.cc||'').replace(/"/g,'""')}"\n`;
+  });
+  downloadBlob(csv, 'Annuaire_Clients_PR.csv', 'text/csv;charset=utf-8;');
+  showToast('Annuaire exporté en CSV !');
+}
+
+function importAnnuaireCSV(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const lines = reader.result.split(/\r?\n/).filter(l => l.trim());
+    let imported = 0;
+    for (let i = 1; i < lines.length; i++) {
+      const sep = lines[i].includes(';') ? ';' : ',';
+      const parts = lines[i].split(sep).map(s => s.replace(/^"|"$/g,'').trim());
+      if (parts[0]) {
+        clientsStore[parts[0]] = {
+          name: parts[1] || clientsStore[parts[0]]?.name || '',
+          email: parts[2] || clientsStore[parts[0]]?.email || '',
+          cc: parts[3] || clientsStore[parts[0]]?.cc || ''
+        };
+        imported++;
+      }
+    }
+    localStorage.setItem(LS_CLIENTS, JSON.stringify(clientsStore));
+    populateClientDropdown();
+    renderAnnuaireTab();
+    showToast(`${imported} clients importés dans l'annuaire !`);
+  };
+  reader.readAsText(file, 'utf-8');
+  e.target.value = '';
+}
+
+// ================= TAB 4: LIGNES ANNULÉES =================
+function renderAnnuleesTab() {
+  const q = (document.getElementById('annSearch').value || '').trim().toLowerCase();
+  const code = document.getElementById('annCode').value;
+  const days = Number(document.getElementById('annPeriod').value || 30);
+  const cutoff = new Date(Date.now() - days * 86400000).toISOString().slice(0,10);
+
+  const matched = annuleesData.filter(r => {
+    if (days < 9000 && r[0] && r[0] < cutoff) return false;
+    if (code && r[6] !== code) return false;
+    if (q) {
+      const hay = `${r[1]} ${r[2]} ${r[3]} ${r[7]}`.toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    return true;
+  });
+
+  const shown = matched.slice(0, 300);
+  document.getElementById('annuleesBody').innerHTML = shown.map(r => `
+    <tr>
+      <td>${fmtDateFR(r[0])}</td>
+      <td><strong>${escHtml(r[1])}</strong></td>
+      <td class="mono">${escHtml(r[2])}</td>
+      <td>${escHtml(r[3])}</td>
+      <td>${escHtml(r[4])}</td>
+      <td class="num">${r[5]}</td>
+      <td><span class="badge ${r[6]==='920'?'b-warn':'b-danger'}">${escHtml(r[6])}</span></td>
+      <td>${escHtml(r[7])}</td>
+    </tr>
+  `).join('') || `<tr><td colspan="8" style="text-align:center;padding:24px;color:#64748b;">Aucune ligne annulée sur cette période.</td></tr>`;
+  document.getElementById('annSummary').textContent = `Affichage de ${shown.length} lignes sur ${matched.length.toLocaleString('fr-FR')} correspondantes (max 300 affichées).`;
+}
+
+// ================= MODAL MAIL COMPOSER =================
+function openMailModal(cli) {
+  activeModalClient = cli;
+  modalClientRows = delaisData.filter(r => r.cli === cli).sort((a,b) => (a.type==='PVI'?-1:1) - (b.type==='PVI'?-1:1) || a.dateCde.localeCompare(b.dateCde));
+  const info = clientsStore[cli] || { name:'', email:'', cc:'' };
+  const todayStr = fmtDateFR(new Date().toISOString().slice(0,10));
+
+  document.getElementById('mailModalTitle').textContent = `✉️ Préparer le tableau client — ${cli}${info.name ? ' (' + info.name + ')' : ''}`;
+  document.getElementById('mCliName').value = info.name || '';
+  document.getElementById('mTo').value = info.email || '';
+  document.getElementById('mCc').value = info.cc || '';
+  document.getElementById('mSubject').value = `Point sur vos commandes différées — Client ${cli}${info.name ? ' (' + info.name + ')' : ''} — ${todayStr}`;
+  document.getElementById('mIntro').value = tplStore.intro || `Bonjour,\n\nVeuillez trouver en pièce jointe le tableau Excel à jour concernant vos pièces actuellement en différé.`;
+  document.getElementById('mSign').value = tplStore.sign || `Nous restons à votre disposition pour toute précision.\nCordialement,\nService Pièces de Rechange`;
+
+  const picker = document.getElementById('mLinePicker');
+  picker.innerHTML = modalClientRows.map((r, i) => `
+    <label class="line-picker-row">
+      <input type="checkbox" class="mline-chk" data-idx="${i}" checked onchange="updateMailPreview()">
+      <span class="badge ${r.type==='PVI'?'b-pvi':(r.type==='URGENT'?'b-urgent':'b-stock')}" style="font-size:9.5px;padding:1px 5px;">${escHtml(r.type)}</span>
+      <span class="mono">${escHtml(r.ref)}</span>
+      <span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#475569;">${escHtml(r.des)}</span>
+      <span style="color:#0f172a;font-weight:600;">${r.delai ? fmtDateFR(r.delai) : 'Sans délai'}</span>
+    </label>
+  `).join('');
+
+  updateMailPreview();
+  document.getElementById('mailModal').classList.add('open');
+}
+
+function closeMailModal() {
+  document.getElementById('mailModal').classList.remove('open');
+}
+
+function saveModalClientInfo() {
+  if (!activeModalClient) return;
+  clientsStore[activeModalClient] = {
+    name: document.getElementById('mCliName').value.trim(),
+    email: document.getElementById('mTo').value.trim(),
+    cc: document.getElementById('mCc').value.trim()
+  };
+  localStorage.setItem(LS_CLIENTS, JSON.stringify(clientsStore));
+}
+
+function saveEmailTemplate() {
+  tplStore = {
+    intro: document.getElementById('mIntro').value,
+    sign: document.getElementById('mSign').value
+  };
+  localStorage.setItem(LS_TPL, JSON.stringify(tplStore));
+}
+
+function selectMailLines(mode) {
+  document.querySelectorAll('.mline-chk').forEach(chk => {
+    const r = modalClientRows[Number(chk.dataset.idx)];
+    if (mode === 'all') chk.checked = true;
+    else if (mode === 'urgent') chk.checked = (r.type === 'PVI' || r.type === 'URGENT');
+    else if (mode === 'delai') chk.checked = !!r.delai;
+  });
+  updateMailPreview();
+}
+
+function getSelectedMailRows() {
+  const res = [];
+  document.querySelectorAll('.mline-chk').forEach(chk => {
+    if (chk.checked) res.push(modalClientRows[Number(chk.dataset.idx)]);
+  });
+  return res;
+}
+
+function getSelectedMailCols() {
+  return Array.from(document.querySelectorAll('.col-chk:checked')).map(c => c.value);
+}
+
+function xmlEsc(s) {
+  return String(s ?? '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F]/g, '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
+}
+
+function colIdxToLetter(idx) {
+  let s = '';
+  let n = idx + 1;
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+// Pure-JS CRC32 & Store-ZIP builder (100% offline, valid .xlsx)
+const CRC32_TABLE = (() => {
+  const t = new Uint32Array(256);
+  for (let i = 0; i < 256; i++) {
+    let c = i;
+    for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+    t[i] = c >>> 0;
+  }
+  return t;
+})();
+
+function crc32Bytes(bytes) {
+  let c = 0xFFFFFFFF;
+  for (let i = 0; i < bytes.length; i++) c = CRC32_TABLE[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
+  return (c ^ 0xFFFFFFFF) >>> 0;
+}
+
+function buildZipUint8Array(files) {
+  const te = new TextEncoder();
+  const localChunks = [];
+  const centralChunks = [];
+  let offset = 0;
+
+  files.forEach(f => {
+    const nameBytes = te.encode(f.name);
+    const dataBytes = (f.content instanceof Uint8Array) ? f.content : te.encode(f.content);
+    const crc = crc32Bytes(dataBytes);
+    const size = dataBytes.length;
+
+    // Local File Header (30 bytes + name)
+    const lh = new Uint8Array(30 + nameBytes.length);
+    const lv = new DataView(lh.buffer);
+    lv.setUint32(0, 0x04034b50, true);
+    lv.setUint16(4, 20, true);      // version needed
+    lv.setUint16(6, 0x0800, true);  // UTF-8 flag
+    lv.setUint16(8, 0, true);       // compression = 0 (store)
+    lv.setUint16(10, 0, true);      // mod time
+    lv.setUint16(12, 0x5421, true); // mod date
+    lv.setUint32(14, crc, true);
+    lv.setUint32(18, size, true);
+    lv.setUint32(22, size, true);
+    lv.setUint16(26, nameBytes.length, true);
+    lv.setUint16(28, 0, true);
+    lh.set(nameBytes, 30);
+
+    localChunks.push(lh, dataBytes);
+
+    // Central Directory Header (46 bytes + name)
+    const ch = new Uint8Array(46 + nameBytes.length);
+    const cv = new DataView(ch.buffer);
+    cv.setUint32(0, 0x02014b50, true);
+    cv.setUint16(4, 20, true);
+    cv.setUint16(6, 20, true);
+    cv.setUint16(8, 0x0800, true);
+    cv.setUint16(10, 0, true);
+    cv.setUint16(12, 0, true);
+    cv.setUint16(14, 0x5421, true);
+    cv.setUint32(16, crc, true);
+    cv.setUint32(20, size, true);
+    cv.setUint32(24, size, true);
+    cv.setUint16(28, nameBytes.length, true);
+    cv.setUint16(30, 0, true);
+    cv.setUint16(32, 0, true);
+    cv.setUint16(34, 0, true);
+    cv.setUint16(36, 0, true);
+    cv.setUint32(38, 0, true);
+    cv.setUint32(42, offset, true);
+    ch.set(nameBytes, 46);
+    centralChunks.push(ch);
+
+    offset += lh.length + dataBytes.length;
+  });
+
+  const cdOffset = offset;
+  let cdSize = 0;
+  centralChunks.forEach(c => cdSize += c.length);
+
+  // End of Central Directory (22 bytes)
+  const eocd = new Uint8Array(22);
+  const ev = new DataView(eocd.buffer);
+  ev.setUint32(0, 0x06054b50, true);
+  ev.setUint16(4, 0, true);
+  ev.setUint16(6, 0, true);
+  ev.setUint16(8, files.length, true);
+  ev.setUint16(10, files.length, true);
+  ev.setUint32(12, cdSize, true);
+  ev.setUint32(16, cdOffset, true);
+  ev.setUint16(20, 0, true);
+
+  const totalLen = offset + cdSize + eocd.length;
+  const out = new Uint8Array(totalLen);
+  let pos = 0;
+  localChunks.forEach(c => { out.set(c, pos); pos += c.length; });
+  centralChunks.forEach(c => { out.set(c, pos); pos += c.length; });
+  out.set(eocd, pos);
+  return out;
+}
+
+function uint8ToBase64(bytes) {
+  let bin = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(bin);
+}
+
+function getClientXlsxFilename(cli) {
+  const safeCli = String(cli || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+  const today = new Date().toISOString().slice(0,10);
+  return `Differes_Client_${safeCli}_${today}.xlsx`;
+}
+
+function buildClientXlsxBytes(cli, rows, cols) {
+  const cliName = clientsStore[cli]?.name || '';
+  const todayFR = fmtDateFR(new Date().toISOString().slice(0,10));
+  const totalQte = rows.reduce((s, r) => s + (r.qte || 0), 0);
+
+  const colMeta = {
+    dateCde: { label: 'Date Cde', width: 13, align: 'center', type: 'str', fn: r => fmtDateFR(r.dateCde) },
+    cde:     { label: 'N° Cde', width: 11, align: 'center', type: 'str', fn: r => r.cde },
+    ref:     { label: 'Référence', width: 17, align: 'left',   type: 'str', fn: r => r.ref },
+    des:     { label: 'Désignation', width: 32, align: 'left', type: 'str', fn: r => r.des },
+    type:    { label: 'Type', width: 11, align: 'center', type: 'type', fn: r => r.type },
+    qte:     { label: 'Qté', width: 8,  align: 'center', type: 'num',  fn: r => r.qte || 0 },
+    delai:   { label: 'Délai annoncé', width: 16, align: 'center', type: 'delai', fn: r => r.delai ? fmtDateFR(r.delai) : 'En attente' },
+    info:    { label: 'Statut / Information', width: 42, align: 'left', type: 'str', fn: r => {
+      const parts = [];
+      if (r.conf) parts.push(r.conf);
+      if (r.comm && r.comm !== ',' && r.comm !== ';') parts.push(r.comm);
+      return parts.join(' — ');
+    }},
+    mt:      { label: 'Montant €', width: 13, align: 'right', type: 'num', fn: r => r.mt || 0 }
+  };
+
+  const activeCols = cols.filter(c => colMeta[c]);
+  const lastColLetter = colIdxToLetter(Math.max(0, activeCols.length - 1));
+  const headerRowIdx = 4;
+  const lastRowIdx = headerRowIdx + rows.length;
+
+  const colsXml = '<cols>' + activeCols.map((c, i) =>
+    `<col min="${i+1}" max="${i+1}" width="${colMeta[c].width}" customWidth="1"/>`
+  ).join('') + '</cols>';
+
+  const titleText = `SUIVI DES COMMANDES DIFFÉRÉES — CLIENT ${cli}${cliName ? ' (' + cliName + ')' : ''}`;
+  const subText = `Point au ${todayFR} • ${rows.length} ligne(s) • ${totalQte} pièce(s)`;
+
+  let sheetRowsXml = '';
+  // Row 1: Title Banner
+  sheetRowsXml += `<row r="1" ht="26" customHeight="1">`;
+  for (let i = 0; i < activeCols.length; i++) {
+    const ref = `${colIdxToLetter(i)}1`;
+    if (i === 0) sheetRowsXml += `<c r="${ref}" s="1" t="inlineStr"><is><t>${xmlEsc(titleText)}</t></is></c>`;
+    else sheetRowsXml += `<c r="${ref}" s="1"/>`;
+  }
+  sheetRowsXml += `</row>`;
+
+  // Row 2: Subtitle
+  sheetRowsXml += `<row r="2" ht="19" customHeight="1">`;
+  sheetRowsXml += `<c r="A2" s="2" t="inlineStr"><is><t>${xmlEsc(subText)}</t></is></c>`;
+  sheetRowsXml += `</row>`;
+
+  // Row 4: Table Header
+  sheetRowsXml += `<row r="4" ht="24" customHeight="1">`;
+  activeCols.forEach((c, i) => {
+    const ref = `${colIdxToLetter(i)}4`;
+    sheetRowsXml += `<c r="${ref}" s="3" t="inlineStr"><is><t>${xmlEsc(colMeta[c].label)}</t></is></c>`;
+  });
+  sheetRowsXml += `</row>`;
+
+  // Data Rows
+  rows.forEach((r, idx) => {
+    const rNum = headerRowIdx + 1 + idx;
+    const zebra = idx % 2 === 1;
+    sheetRowsXml += `<row r="${rNum}" ht="20" customHeight="1">`;
+    activeCols.forEach((c, ci) => {
+      const m = colMeta[c];
+      const cellRef = `${colIdxToLetter(ci)}${rNum}`;
+      const val = m.fn(r);
+      if (m.type === 'num') {
+        const sId = m.align === 'right' ? (zebra ? 13 : 12) : (zebra ? 7 : 6);
+        sheetRowsXml += `<c r="${cellRef}" s="${sId}"><v>${Number(val) || 0}</v></c>`;
+      } else {
+        let sId = m.align === 'center' ? (zebra ? 7 : 6) : (zebra ? 5 : 4);
+        if (m.type === 'type') {
+          if (val === 'PVI') sId = 8;
+          else if (val === 'URGENT') sId = 9;
+        } else if (m.type === 'delai') {
+          sId = r.delai ? 10 : 11;
+        }
+        sheetRowsXml += `<c r="${cellRef}" s="${sId}" t="inlineStr"><is><t>${xmlEsc(val)}</t></is></c>`;
+      }
+    });
+    sheetRowsXml += `</row>`;
+  });
+
+  const mergeXml = activeCols.length > 1
+    ? `<mergeCells count="2"><mergeCell ref="A1:${lastColLetter}1"/><mergeCell ref="A2:${lastColLetter}2"/></mergeCells>`
+    : '';
+
+  const contentTypesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+  <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+  <Default Extension="xml" ContentType="application/xml"/>
+  <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
+  <Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>
+  <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
+</Types>`;
+
+  const relsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>
+</Relationships>`;
+
+  const workbookXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+  <sheets>
+    <sheet name="Commandes Différées" sheetId="1" r:id="rId1"/>
+  </sheets>
+</workbook>`;
+
+  const workbookRelsXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+  <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>
+  <Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>
+</Relationships>`;
+
+  const stylesXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <numFmts count="1">
+    <numFmt numFmtId="164" formatCode="#,##0 &quot;€&quot;"/>
+  </numFmts>
+  <fonts count="8">
+    <font><sz val="10"/><name val="Calibri"/><color rgb="FF0F172A"/></font>
+    <font><b/><sz val="13"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>
+    <font><i/><sz val="10"/><name val="Calibri"/><color rgb="FF475569"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFFFFFFF"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFB91C1C"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FFC2410C"/></font>
+    <font><b/><sz val="10"/><name val="Calibri"/><color rgb="FF15803D"/></font>
+    <font><i/><sz val="10"/><name val="Calibri"/><color rgb="FF64748B"/></font>
+  </fonts>
+  <fills count="8">
+    <fill><patternFill patternType="none"/></fill>
+    <fill><patternFill patternType="gray125"/></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FF1E3A8A"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFEE2E2"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFEDD5"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFF0FDF4"/></patternFill></fill>
+    <fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill>
+  </fills>
+  <borders count="2">
+    <border><left/><right/><top/><bottom/><diagonal/></border>
+    <border>
+      <left style="thin"><color rgb="FFCBD5E1"/></left>
+      <right style="thin"><color rgb="FFCBD5E1"/></right>
+      <top style="thin"><color rgb="FFCBD5E1"/></top>
+      <bottom style="thin"><color rgb="FFCBD5E1"/></bottom>
+      <diagonal/>
+    </border>
+  </borders>
+  <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+  <cellXfs count="14">
+    <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+    <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment horizontal="left" vertical="center" indent="1"/></xf>
+    <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="3" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="0" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="4" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="6" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="0" fontId="7" fillId="7" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="7" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+    <xf numFmtId="164" fontId="0" fillId="3" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>
+  </cellXfs>
+  <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+
+  const sheetXml = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+  <sheetViews>
+    <sheetView tabSelected="1" workbookViewId="0">
+      <pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/>
+    </sheetView>
+  </sheetViews>
+  <sheetFormatPr defaultRowHeight="19"/>
+  ${colsXml}
+  <sheetData>${sheetRowsXml}</sheetData>
+  <autoFilter ref="A4:${lastColLetter}${lastRowIdx}"/>
+  ${mergeXml}
+  <pageSetup orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+
+  return buildZipUint8Array([
+    { name: '[Content_Types].xml', content: contentTypesXml },
+    { name: '_rels/.rels', content: relsXml },
+    { name: 'xl/workbook.xml', content: workbookXml },
+    { name: 'xl/_rels/workbook.xml.rels', content: workbookRelsXml },
+    { name: 'xl/styles.xml', content: stylesXml },
+    { name: 'xl/worksheets/sheet1.xml', content: sheetXml }
+  ]);
+}
+
+function buildEmailHTML(includeTable) {
+  const rows = getSelectedMailRows();
+  const cols = getSelectedMailCols();
+  const intro = escHtml(document.getElementById('mIntro').value).replace(/\n/g, '<br>');
+  const sign = escHtml(document.getElementById('mSign').value).replace(/\n/g, '<br>');
+  const wantTable = typeof includeTable === 'boolean' ? includeTable : document.getElementById('mIncludeBodyTable').checked;
+
+  let tableHtml = '';
+  if (wantTable && rows.length) {
+    const colDefs = {
+      dateCde: { label: 'Date Cde', align: 'left', fn: r => fmtDateFR(r.dateCde) },
+      cde: { label: 'N° Cde', align: 'left', fn: r => escHtml(r.cde) },
+      ref: { label: 'Référence', align: 'left', fn: r => `<span style="font-family:Consolas,monospace;font-weight:bold;">${escHtml(r.ref)}</span>` },
+      des: { label: 'Désignation', align: 'left', fn: r => escHtml(r.des) },
+      type: { label: 'Type', align: 'center', fn: r => {
+        const bg = r.type==='PVI' ? '#fee2e2' : (r.type==='URGENT' ? '#ffedd5' : '#e2e8f0');
+        const fg = r.type==='PVI' ? '#b91c1c' : (r.type==='URGENT' ? '#c2410c' : '#334155');
+        return `<span style="background:${bg};color:${fg};padding:2px 6px;border-radius:4px;font-weight:bold;font-size:11px;">${escHtml(r.type)}</span>`;
+      }},
+      qte: { label: 'Qté', align: 'center', fn: r => `<strong>${r.qte}</strong>` },
+      delai: { label: 'Délai annoncé', align: 'center', fn: r => r.delai
+        ? `<strong style="color:#15803d;">${fmtDateFR(r.delai)}</strong>`
+        : `<span style="color:#64748b;font-style:italic;">En attente</span>` },
+      info: { label: 'Statut / Information', align: 'left', fn: r => {
+        let s = escHtml(r.conf || '');
+        if (r.comm && r.comm !== ',' && r.comm !== ';') s += (s ? '<br>' : '') + `<span style="color:#0369a1;font-size:11px;">${escHtml(r.comm)}</span>`;
+        return s || '—';
+      }},
+      mt: { label: 'Montant €', align: 'right', fn: r => fmtEuro(r.mt) }
+    };
+    const ths = cols.filter(c => colDefs[c]).map(c => `<th style="background:#1e3a8a;color:#ffffff;padding:8px 10px;border:1px solid #cbd5e1;text-align:${colDefs[c].align};font-size:12px;">${colDefs[c].label}</th>`).join('');
+    const trs = rows.map((r, i) => {
+      const bg = i % 2 === 0 ? '#ffffff' : '#f8fafc';
+      const tds = cols.filter(c => colDefs[c]).map(c => `<td style="padding:7px 10px;border:1px solid #cbd5e1;text-align:${colDefs[c].align};font-size:12px;vertical-align:middle;">${colDefs[c].fn(r)}</td>`).join('');
+      return `<tr style="background:${bg};">${tds}</tr>`;
+    }).join('');
+    tableHtml = `<table style="border-collapse:collapse;width:100%;margin:12px 0 14px 0;font-family:Calibri,Arial,sans-serif;"><thead><tr>${ths}</tr></thead><tbody>${trs}</tbody></table>`;
+  }
+
+  return `<div style="font-family:Calibri,Arial,sans-serif;font-size:13.5px;color:#0f172a;line-height:1.45;">
+  <p style="margin:0 0 12px 0;">${intro}</p>
+  ${tableHtml}
+  <p style="margin:12px 0 0 0;">${sign}</p>
+</div>`;
+}
+
+function buildEmailPlainText() {
+  const intro = document.getElementById('mIntro').value;
+  const sign = document.getElementById('mSign').value;
+  if (!document.getElementById('mIncludeBodyTable').checked) {
+    return `${intro}\n\n${sign}`;
+  }
+  const rows = getSelectedMailRows();
+  const lines = rows.map(r =>
+    `- [${r.type}] ${r.ref} | ${r.des} | Qté: ${r.qte} | Cde: ${r.cde} (${fmtDateFR(r.dateCde)}) | Délai: ${r.delai ? fmtDateFR(r.delai) : 'En attente'}${r.conf ? ' | ' + r.conf : ''}`
+  ).join('\n');
+  return `${intro}\n\n${lines}\n\n${sign}`;
+}
+
+function updateMailPreview() {
+  const rows = getSelectedMailRows();
+  document.getElementById('mSelectedCount').textContent = rows.length;
+  const chip = document.getElementById('attachChip');
+  if (rows.length) {
+    const fname = getClientXlsxFilename(activeModalClient);
+    chip.style.display = 'inline-flex';
+    chip.innerHTML = `📊 Pièce jointe Excel prête : <span class="mono">${escHtml(fname)}</span> (${rows.length} ligne${rows.length>1?'s':''} • .xlsx mis en forme)`;
+    document.getElementById('mailPreview').innerHTML = buildEmailHTML();
+  } else {
+    chip.style.display = 'none';
+    document.getElementById('mailPreview').innerHTML = '<p style="color:#dc2626;font-weight:600;">Sélectionnez au moins une ligne à inclure dans l\'Excel.</p>';
+  }
+}
+
+function markClientAsSent(rowsOverride) {
+  if (!activeModalClient) return;
+  const now = new Date();
+  const stamp = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()} ${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  sentStore[activeModalClient] = stamp;
+  localStorage.setItem(LS_SENT, JSON.stringify(sentStore));
+
+  if (document.getElementById('mAutoMark').checked) {
+    (rowsOverride || getSelectedMailRows()).forEach(r => {
+      if (!trackingStore[r.id]) trackingStore[r.id] = { status: 'Client informé', note: '' };
+      else trackingStore[r.id].status = 'Client informé';
+    });
+    localStorage.setItem(LS_NOTES, JSON.stringify(trackingStore));
+    renderDelaisTable();
+  }
+  renderClientsTab();
+}
+
+async function copyRichEmail() {
+  const html = buildEmailHTML();
+  const text = buildEmailPlainText();
+  try {
+    if (navigator.clipboard && window.ClipboardItem) {
+      await navigator.clipboard.write([
+        new ClipboardItem({
+          'text/html': new Blob([html], { type: 'text/html' }),
+          'text/plain': new Blob([text], { type: 'text/plain' })
+        })
+      ]);
+      showToast('✅ Message copié ! Faites Ctrl+V dans Outlook.');
+    } else {
+      throw new Error('Fallback');
+    }
+  } catch (err) {
+    const sel = window.getSelection();
+    const range = document.createRange();
+    range.selectNodeContents(document.getElementById('mailPreview'));
+    sel.removeAllRanges();
+    sel.addRange(range);
+    document.execCommand('copy');
+    sel.removeAllRanges();
+    showToast('✅ Message copié ! Faites Ctrl+V dans Outlook.');
+  }
+}
+
+function encodeMimeHeader(str) {
+  return '=?UTF-8?B?' + btoa(unescape(encodeURIComponent(str))) + '?=';
+}
+
+function downloadClientExcel() {
+  const rows = getSelectedMailRows();
+  if (!rows.length) { showToast('⚠️ Sélectionnez au moins une ligne.'); return; }
+  const cols = getSelectedMailCols();
+  const xlsxBytes = buildClientXlsxBytes(activeModalClient, rows, cols);
+  const fname = getClientXlsxFilename(activeModalClient);
+  downloadBlob(xlsxBytes, fname, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  showToast(`📊 Fichier Excel téléchargé : ${fname}`);
+}
+
+function quickDownloadClientExcel(cli) {
+  const rows = delaisData.filter(r => r.cli === cli).sort((a,b) => (a.type==='PVI'?-1:1) - (b.type==='PVI'?-1:1) || a.dateCde.localeCompare(b.dateCde));
+  if (!rows.length) return;
+  const defaultCols = ['dateCde','cde','ref','des','type','qte','delai','info'];
+  const xlsxBytes = buildClientXlsxBytes(cli, rows, defaultCols);
+  const fname = getClientXlsxFilename(cli);
+  downloadBlob(xlsxBytes, fname, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+  showToast(`📊 Excel téléchargé : ${fname}`);
+}
+
+function downloadEmlFile() {
+  const rows = getSelectedMailRows();
+  if (!rows.length) { showToast('⚠️ Sélectionnez au moins une ligne.'); return; }
+  const cols = getSelectedMailCols();
+  const to = document.getElementById('mTo').value.trim();
+  const cc = document.getElementById('mCc').value.trim();
+  const subj = document.getElementById('mSubject').value.trim();
+
+  const htmlBody = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body>${buildEmailHTML()}</body></html>`;
+  const b64Html = btoa(unescape(encodeURIComponent(htmlBody))).match(/.{1,76}/g).join('\r\n');
+
+  const xlsxBytes = buildClientXlsxBytes(activeModalClient, rows, cols);
+  const xlsxName = getClientXlsxFilename(activeModalClient);
+  const b64Xlsx = uint8ToBase64(xlsxBytes).match(/.{1,76}/g).join('\r\n');
+
+  const boundary = '----=_Part_PR_' + Date.now() + '_' + Math.floor(Math.random()*1e6);
+
+  let eml = `To: ${to}\r\n`;
+  if (cc) eml += `Cc: ${cc}\r\n`;
+  eml += `Subject: ${encodeMimeHeader(subj)}\r\n`;
+  eml += `X-Unsent: 1\r\n`;
+  eml += `MIME-Version: 1.0\r\n`;
+  eml += `Content-Type: multipart/mixed; boundary="${boundary}"\r\n\r\n`;
+
+  eml += `--${boundary}\r\n`;
+  eml += `Content-Type: text/html; charset="UTF-8"\r\n`;
+  eml += `Content-Transfer-Encoding: base64\r\n\r\n`;
+  eml += b64Html + `\r\n\r\n`;
+
+  eml += `--${boundary}\r\n`;
+  eml += `Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet; name="${xlsxName}"\r\n`;
+  eml += `Content-Transfer-Encoding: base64\r\n`;
+  eml += `Content-Disposition: attachment; filename="${xlsxName}"\r\n\r\n`;
+  eml += b64Xlsx + `\r\n\r\n`;
+
+  eml += `--${boundary}--\r\n`;
+
+  const safeName = (activeModalClient || 'Client').replace(/[^a-zA-Z0-9_-]/g, '_');
+  downloadBlob(eml, `Mail_Differes_${safeName}.eml`, 'message/rfc822');
+  markClientAsSent();
+  showToast('📥 Brouillon Outlook (.eml) avec Excel joint téléchargé !');
+}
+
+function openMailtoWithExcel() {
+  const rows = getSelectedMailRows();
+  if (!rows.length) { showToast('⚠️ Sélectionnez au moins une ligne.'); return; }
+  downloadClientExcel();
+  const to = encodeURIComponent(document.getElementById('mTo').value.trim());
+  const cc = document.getElementById('mCc').value.trim();
+  const subj = encodeURIComponent(document.getElementById('mSubject').value.trim());
+  const body = encodeURIComponent(buildEmailPlainText());
+  let url = `mailto:${to}?subject=${subj}&body=${body}`;
+  if (cc) url += `&cc=${encodeURIComponent(cc)}`;
+  setTimeout(() => { window.location.href = url; }, 350);
+  markClientAsSent();
+  showToast('📊 Excel téléchargé + mail ouvert (glissez le .xlsx en pièce jointe).');
+}
+
+// ================= EXPORT CSV =================
+function exportFilteredCSV() {
+  const headers = ['Date Cde','Âge (j)','Repère Cli','Nom Client','Type Dif','Référence','Désignation','Qté','Montant €','Cde','Ligne','Délai annoncé','Confirmation RCL','Commentaire MPR88','Statut suivi','Note interne'];
+  let csv = '\uFEFF' + headers.join(';') + '\n';
+  filteredDelais.forEach(r => {
+    const trk = trackingStore[r.id] || { status: 'À traiter', note: '' };
+    const vals = [
+      fmtDateFR(r.dateCde), r.age, r.cli, clientsStore[r.cli]?.name || '',
+      r.type, r.ref, r.des, r.qte, r.mt, r.cde, r.lig,
+      fmtDateFR(r.delai), r.conf, r.comm, trk.status, trk.note
+    ].map(v => `"${String(v ?? '').replace(/"/g,'""')}"`);
+    csv += vals.join(';') + '\n';
+  });
+  downloadBlob(csv, `Export_Differes_PR_${new Date().toISOString().slice(0,10)}.csv`, 'text/csv;charset=utf-8;');
+  showToast('Export CSV généré !');
+}
+
+function downloadBlob(content, filename, mime) {
+  const blob = new Blob([content], { type: mime });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+}
+
+// ================= PURE-JS OFFLINE XLSX PARSER =================
+async function unzipEntries(arrayBuffer) {
+  const view = new DataView(arrayBuffer);
+  const bytes = new Uint8Array(arrayBuffer);
+  // Find End of Central Directory (EOCD)
+  let eocd = -1;
+  for (let i = bytes.length - 22; i >= Math.max(0, bytes.length - 65557); i--) {
+    if (view.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  }
+  if (eocd < 0) throw new Error('Fichier ZIP/XLSX invalide');
+  const cdCount = view.getUint16(eocd + 10, true);
+  let ptr = view.getUint32(eocd + 16, true);
+  const entries = {};
+  const td = new TextDecoder('utf-8');
+
+  for (let n = 0; n < cdCount; n++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    const compMethod = view.getUint16(ptr + 10, true);
+    const compSize = view.getUint32(ptr + 20, true);
+    const nameLen = view.getUint16(ptr + 28, true);
+    const extraLen = view.getUint16(ptr + 30, true);
+    const commLen = view.getUint16(ptr + 32, true);
+    const localOffset = view.getUint32(ptr + 42, true);
+    const name = td.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+    ptr += 46 + nameLen + extraLen + commLen;
+
+    const lNameLen = view.getUint16(localOffset + 26, true);
+    const lExtraLen = view.getUint16(localOffset + 28, true);
+    const dataStart = localOffset + 30 + lNameLen + lExtraLen;
+    const raw = bytes.subarray(dataStart, dataStart + compSize);
+
+    if (compMethod === 0) {
+      entries[name] = td.decode(raw);
+    } else if (compMethod === 8) {
+      const ds = new DecompressionStream('deflate-raw');
+      const writer = ds.writable.getWriter();
+      writer.write(raw);
+      writer.close();
+      const out = await new Response(ds.readable).arrayBuffer();
+      entries[name] = td.decode(out);
+    }
+  }
+  return entries;
+}
+
+function colLettersToIdx(ref) {
+  const m = /^([A-Z]+)/.exec(ref);
+  if (!m) return 0;
+  let idx = 0;
+  for (let i = 0; i < m[1].length; i++) idx = idx * 26 + (m[1].charCodeAt(i) - 64);
+  return idx - 1;
+}
+
+function excelSerialToIso(serial) {
+  const n = Number(serial);
+  if (!n || isNaN(n) || n < 20000 || n > 80000) return '';
+  const utc = new Date(Math.round((n - 25569) * 86400 * 1000));
+  return utc.toISOString().slice(0,10);
+}
+
+function parseSheetXml(xmlStr, sharedStrings) {
+  const doc = new DOMParser().parseFromString(xmlStr, 'application/xml');
+  const rowNodes = doc.getElementsByTagName('row');
+  const rows = [];
+  for (let i = 0; i < rowNodes.length; i++) {
+    const cNodes = rowNodes[i].getElementsByTagName('c');
+    const rowArr = [];
+    for (let j = 0; j < cNodes.length; j++) {
+      const c = cNodes[j];
+      const colIdx = colLettersToIdx(c.getAttribute('r') || '');
+      const t = c.getAttribute('t');
+      let val = '';
+      if (t === 'inlineStr') {
+        const ts = c.getElementsByTagName('t');
+        for (let k = 0; k < ts.length; k++) val += ts[k].textContent;
+      } else if (t === 's') {
+        const v = c.getElementsByTagName('v')[0];
+        val = v ? (sharedStrings[Number(v.textContent)] || '') : '';
+      } else {
+        const v = c.getElementsByTagName('v')[0];
+        val = v ? v.textContent : '';
+      }
+      rowArr[colIdx] = val;
+    }
+    rows.push(rowArr);
+  }
+  return rows;
+}
+
+async function handleFileImport(file) {
+  try {
+    if (file.name.toLowerCase().endsWith('.xlsx')) {
+      const buf = await file.arrayBuffer();
+      const entries = await unzipEntries(buf);
+      let sharedStrings = [];
+      if (entries['xl/sharedStrings.xml']) {
+        const ssDoc = new DOMParser().parseFromString(entries['xl/sharedStrings.xml'], 'application/xml');
+        const sis = ssDoc.getElementsByTagName('si');
+        for (let i = 0; i < sis.length; i++) {
+          let txt = '';
+          const ts = sis[i].getElementsByTagName('t');
+          for (let j = 0; j < ts.length; j++) txt += ts[j].textContent;
+          sharedStrings.push(txt);
+        }
+      }
+      // Map sheets
+      const wbDoc = new DOMParser().parseFromString(entries['xl/workbook.xml'], 'application/xml');
+      const relsDoc = new DOMParser().parseFromString(entries['xl/_rels/workbook.xml.rels'], 'application/xml');
+      const relMap = {};
+      Array.from(relsDoc.getElementsByTagName('Relationship')).forEach(el => {
+        relMap[el.getAttribute('Id')] = 'xl/' + el.getAttribute('Target').replace(/^\/?xl\//, '');
+      });
+      const sheets = {};
+      Array.from(wbDoc.getElementsByTagName('sheet')).forEach(el => {
+        const name = el.getAttribute('name');
+        const rid = el.getAttribute('r:id');
+        if (relMap[rid] && entries[relMap[rid]]) sheets[name] = entries[relMap[rid]];
+      });
+
+      const sheet1Xml = sheets['Fichier_Délais'] || entries['xl/worksheets/sheet1.xml'];
+      if (!sheet1Xml) throw new Error('Onglet Fichier_Délais introuvable');
+      const rawRows = parseSheetXml(sheet1Xml, sharedStrings);
+      const parsedDelais = [];
+      for (let i = 1; i < rawRows.length; i++) {
+        const r = rawRows[i];
+        if (!r || (!r[2] && !r[3])) continue;
+        const cde = String(r[8] || '').trim();
+        const lig = String(r[9] || '').trim();
+        const ref = String(r[2] || '').trim();
+        parsedDelais.push(enrichRow({
+          id: `${cde}_${lig}_${ref}_${i-1}`,
+          dateCde: /^\d{4}-\d{2}-\d{2}/.test(r[0]||'') ? String(r[0]).slice(0,10) : excelSerialToIso(r[0]),
+          dest: String(r[1] || '').trim(),
+          ref,
+          des: String(r[3] || '').trim(),
+          type: String(r[4] || '').trim(),
+          qte: Number(r[5] || 0),
+          mt: Number(r[6] || 0),
+          prod: String(r[7] || '').trim(),
+          cde, lig,
+          cli: String(r[10] || '').trim() || '(Sans repère)',
+          delai: /^\d{4}-\d{2}-\d{2}/.test(r[11]||'') ? String(r[11]).slice(0,10) : excelSerialToIso(r[11]),
+          modif: String(r[12] || '').trim(),
+          conf: String(r[13] || '').trim(),
+          comm: String(r[14] || '').trim(),
+          pvi: String(r[15] || '').trim()
+        }));
+      }
+      delaisData = parsedDelais;
+
+      const sheet2Xml = sheets['Lignes_Annulées'] || entries['xl/worksheets/sheet2.xml'];
+      if (sheet2Xml) {
+        const rawAnn = parseSheetXml(sheet2Xml, sharedStrings);
+        const parsedAnn = [];
+        for (let i = 1; i < rawAnn.length; i++) {
+          const r = rawAnn[i];
+          if (!r || !r[0]) continue;
+          parsedAnn.push([
+            /^\d{4}-\d{2}-\d{2}/.test(r[12]||'') ? String(r[12]).slice(0,10) : excelSerialToIso(r[12]),
+            String(r[8] || '').trim() || '(Sans repère)',
+            String(r[0] || '').trim(),
+            String(r[4] || '').trim(),
+            String(r[6] || '').trim(),
+            Number(r[13] || 0),
+            String(r[11] || '').trim(),
+            String(r[10] || '').trim()
+          ]);
+        }
+        annuleesData = parsedAnn;
+      }
+
+      document.getElementById('fileMeta').textContent = `Source chargée : ${file.name} (${delaisData.length} différés) • 100% autonome`;
+      const eb = document.getElementById('emptyBanner');
+      if (eb) eb.style.display = 'none';
+      populateClientDropdown();
+      resetFilters();
+      renderClientsTab();
+      renderAnnuleesTab();
+      showToast(`✅ ${file.name} importé (${delaisData.length} lignes) !`);
+    } else {
+      showToast('⚠️ Veuillez importer un fichier Excel (.xlsx).');
+    }
+  } catch (err) {
+    console.error(err);
+    showToast('❌ Erreur lors de la lecture du fichier : ' + err.message);
+  }
+}
+
+document.getElementById('fileInput').addEventListener('change', e => {
+  if (e.target.files[0]) handleFileImport(e.target.files[0]);
+  e.target.value = '';
+});
+
+// Drag & Drop support
+window.addEventListener('dragover', e => { e.preventDefault(); document.getElementById('dropOverlay').classList.add('show'); });
+window.addEventListener('dragleave', e => { if (e.target === document.getElementById('dropOverlay')) document.getElementById('dropOverlay').classList.remove('show'); });
+window.addEventListener('drop', e => {
+  e.preventDefault();
+  document.getElementById('dropOverlay').classList.remove('show');
+  if (e.dataTransfer.files[0]) handleFileImport(e.dataTransfer.files[0]);
+});
+
+// ================= INIT =================
+populateClientDropdown();
+applyFilters();
+</script>
+</body>
+</html>
